@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "ok": true,
+  "summary": {
+    "tasks": 3,
+    "selected": 3,
+    "spent": 8,
+    "remaining": 0,
+    "required_unmet": 0
+  },
+  "details": {
+    "trace": [
+      {
+        "task": "root",
+        "cost": 2,
+        "remaining": 6
+      },
+      {
+        "task": "a",
+        "cost": 3,
+        "remaining": 3
+      },
+      {
+        "task": "b",
+        "cost": 3,
+        "remaining": 0
+      }
+    ],
+    "skipped": [],
+    "required_unmet": []
+  }
+}

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "branchbudgetatlas"
+version = "0.1.0"
+description = "Calculate which dependency-closed tasks fit a fixed fanout budget."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "0BSD"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+branchbudgetatlas = "branchbudgetatlas:main"
+
+[tool.setuptools]
+py-modules = ["branchbudgetatlas"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
