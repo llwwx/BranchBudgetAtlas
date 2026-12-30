@@ -1,16 +1,18 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="BranchBudgetAtlas · Calculate which dependency-closed tasks fit a fixed fanout budget." width="100%">
+<img src="assets/banner.svg" alt="BranchBudgetAtlas · Both plans cost five, only one includes required task b" width="100%">
 
-**Calculate which dependency-closed tasks fit a fixed fanout budget.**
-
-<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
+**See which required tasks and dependencies fit a budget, then compare two scheduling orders.**
 
 **English** · [简体中文](README.zh-CN.md) · [Actions](https://github.com/llwwx/BranchBudgetAtlas/actions/workflows/ci.yml)
 
 [Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
 </div>
+
+The budget can reach zero in two ways. **Who gets the last three units?** Compare both orders on the same task graph before approving a plan.
+
+[Open the desktop preview](assets/browser.png)
 
 ## One minute · Protect a required task from a higher-priority sibling
 
@@ -30,13 +32,17 @@ python branchbudgetatlas.py examples/mandatory_path.json --json
 
 Each required task and its transitive prerequisites enter `required_closure` once. Ready tasks in this set run first, ordered by descending priority and then ID. `required_cost` is the minimum budget for all mandatory tasks, including shared dependencies. `shortfall` measures the gap. Infeasible plans are best effort. Default `priority` keeps the original greedy order. Neither strategy maximizes total utility.
 
+<img src="assets/demo.svg" alt="mandatory_path.json · BranchBudgetAtlas terminal output and exit 0" width="100%">
+
 ## Why BranchBudgetAtlas?
 
 - A child is ready too early.
 - Higher priority work consumes the budget.
 - A required branch never runs.
 
-<img src="assets/concept.svg" alt="Compare clean and flagged examples · required_unmet" width="100%">
+<img src="assets/concept.svg" alt="Both plans cost five, only one includes required task b" width="100%">
+
+After `root` takes 2, only one child can run. The priority order picks `a`. The required-first order reserves the remaining 3 for `b`. Try **4** in the demo to see a one-unit shortfall.
 
 ## Quick start
 
@@ -55,8 +61,6 @@ The next command intentionally exits with code 1. Inspect the report to see why 
 ```bash
 branchbudgetatlas examples/flagged.json
 ```
-
-<img src="assets/demo.svg" alt="BranchBudgetAtlas terminal output for both fixtures, exit codes 0 and 1" width="100%">
 
 ## How it works
 
@@ -144,6 +148,8 @@ Use `--json` for structured output, `--version` for the installed version and `-
 Only a skipped required task fails the plan. This greedy simulation assumes every selected task succeeds. It neither models concurrent execution nor guarantees maximum total utility.
 
 ## Development
+
+<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
 
 The [workflow](.github/workflows/ci.yml) checks Python 3.11 and 3.12 on Linux, Windows and macOS. In a fresh environment, run these commands from the repository root in Bash.
 

@@ -1,5 +1,145 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Branch Budget Atlas</title><style>
-:root{font-family:Inter,system-ui,sans-serif;background:#0f1626;color:#eaf1fb;color-scheme:dark}*{box-sizing:border-box}body{margin:0}main{max-width:1200px;margin:auto;padding:32px 24px 50px}.eyebrow{letter-spacing:.22em;text-transform:uppercase;font-size:11px;color:#87a8cb}h1{font-size:clamp(30px,4vw,49px);margin:8px 0;letter-spacing:-.04em}header p{color:#afbed0;max-width:720px}section.layout{display:grid;grid-template-columns:400px 1fr;gap:18px;margin-top:28px}.panel{border:1px solid #34465f;border-radius:16px;padding:20px;background:#1a273b;box-shadow:0 8px 28px #080c173c}h2{margin:0 0 12px;font-size:18px}textarea{width:100%;min-height:345px;border-radius:9px;padding:12px;font:13px/1.5 ui-monospace,monospace;background:#0d1728;color:#e2edf9;border:1px solid #415672;resize:vertical;white-space:pre}button{background:#6ddbc9;color:#0c2230;font-weight:700;border:0;border-radius:9px;padding:10px 16px;cursor:pointer;font-size:14px}button.secondary{background:#2c3d55;color:#ecf5ff}button:focus-visible,textarea:focus-visible{outline:2px solid #bfe9ff;outline-offset:2px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pill{display:inline-block;padding:6px 12px;border-radius:99px;background:#153e39;color:#83ead4;font-size:12px;font-weight:bold}.warn{background:#522d27;color:#ffbb9f}.cards{display:flex;gap:10px;flex-wrap:wrap;margin:17px 0}.card{background:#0f1b2d;border:1px solid #30445d;border-radius:10px;padding:12px;min-width:120px;flex:1}.card small{display:block;color:#9cb0c8;font-size:11px;text-transform:uppercase}.card b{font:clamp(16px,1.55vw,22px) ui-monospace,monospace;display:block;margin:6px 0 0}.chart{background:#0e192b;border-radius:12px;padding:12px}.chart svg{width:100%;height:auto;display:block}.out{display:block;white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;font:12px/1.5 ui-monospace,monospace;color:#bccde0}footer{margin-top:20px;color:#9bb0c8;font-size:12px}@media(max-width:850px){section.layout{grid-template-columns:1fr}.panel{padding:16px}}</style><main><header><div class="eyebrow">Open source • offline agent harness diagnostics</div><h1>Branch Budget Atlas</h1><p>Simulate a priority-ready queue on a dependency graph with a fixed budget. See which tasks run and which required tasks remain blocked.</p></header><section class="layout"><div class="panel"><h2>Input JSON</h2><label for="input" class="eyebrow">Edit locally</label><textarea id="input" spellcheck="false"></textarea><div class="actions"><button id="run">Analyze</button><button id="clean" class="secondary">Clean fixture</button><button id="flagged" class="secondary">Flagged fixture</button><button id="download" class="secondary" disabled>Download JSON</button><button id="mandatory_path" class="secondary">Required first</button></div></div><div class="panel"><h2>Results <span id="status" class="pill" role="status">Ready</span></h2><div class="cards" id="metrics"></div><div id="chart" class="chart"></div><details><summary>Diagnostic JSON</summary><pre class="out" id="output"></pre></details></div></section><footer>Runs entirely in your browser. Synthetic fixtures mirror the Python package. No telemetry, APIs or external packages.</footer></main><script>const fixtures={"clean": {"budget": 8, "tasks": [{"id": "root", "cost": 2, "priority": 0, "deps": [], "required": true}, {"id": "a", "cost": 3, "priority": 5, "deps": ["root"], "required": true}, {"id": "b", "cost": 3, "priority": 1, "deps": ["root"]}]}, "flagged": {"budget": 5, "tasks": [{"id": "root", "cost": 2, "priority": 0, "deps": [], "required": true}, {"id": "a", "cost": 3, "priority": 5, "deps": ["root"]}, {"id": "b", "cost": 3, "priority": 1, "deps": ["root"], "required": true}]}};
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BranchBudgetAtlas</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; font:16px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif; background:var(--page); color:var(--ink); }
+h1,h2,h3,p,pre { margin:0 }
+main,section,aside,article,div,form,header,footer { min-width:0 }
+h1,h2,h3,code,p,td,th,b,span,summary { overflow-wrap:anywhere }
+button,input,select,textarea { font:inherit; max-width:100%; color:inherit; accent-color:var(--focus) }
+button,summary,select { cursor:pointer }
+button { border:1px solid var(--line); background:none; font-size:.9rem; font-weight:650; padding:.68em 1em; line-height:1.35; border-radius:var(--radius); min-height:40px; }
+button:hover:not(:disabled) { box-shadow:inset 0 0 0 1px currentColor }
+button:disabled { cursor:not-allowed; opacity:.52 }
+button[aria-pressed="true"],#run { color:var(--on); background:var(--focus); border-color:var(--focus) }
+:focus-visible { outline:3px solid var(--focus); outline-offset:3px }
+textarea,code,pre,.mono { font-family:Consolas,Menlo,monospace; font-variant-numeric:tabular-nums }
+textarea { display:block; width:100%; resize:vertical; font-size:14px; line-height:1.53; background:var(--editor); color:var(--code); padding:16px; border:1px solid var(--line); border-radius:var(--radius); min-height:132px; height:310px; tab-size:2 }
+details { margin-top:20px; border-top:1px solid var(--line); padding-top:12px }
+summary { font-size:14px; font-weight:600 }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:360px; overflow:auto; font-size:13px; margin-top:12px }
+.presets,.actions,.tools,.row { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+.row { justify-content:space-between }
+.actions { margin-top:12px }
+.actions button { flex:1 }
+#status { color:var(--focus); font:700 13px/1.6 Consolas,monospace; letter-spacing:.08em }
+#status[data-state="warn"] { color:var(--warn) }
+#chart { overflow-wrap:anywhere }
+#chart[data-state="empty"] { padding:27px 0; color:var(--warn) }
+#chart svg { width:100%; height:auto; display:block }
+#chart text { font-family:Consolas,"Microsoft YaHei",monospace }
+#metrics { font-variant-numeric:tabular-nums }
+#metrics small { display:block; color:var(--muted); font-size:13px; line-height:1.35 }
+#metrics strong { display:block; font-weight:650; overflow-wrap:anywhere }
+.hint { font-size:13px; color:var(--muted) }
+@media(max-width:580px){textarea{height:210px;font-size:16px}button{min-height:44px}}
+
+:root {
+  color-scheme:dark; --page:#161815; --ink:#f4f5ee; --line:#45493f;
+  --muted:#b3b9a9; --focus:#dcf776; --on:#1e2215; --warn:#ffb393; --editor:#11130e; --code:#ecf1df; --radius:4px;
+}
+header { padding:20px clamp(18px,4vw,62px); border-bottom:1px solid var(--line) }
+.brand { display:flex; gap:14px; align-items:center }
+header svg { width:32px }
+h1 { font-size:clamp(1.14rem,2vw,1.5rem); letter-spacing:-.04em }
+main { margin:auto; max-width:1370px; padding:0 clamp(16px,4vw,52px) 38px }
+header button { padding:.5em .9em }
+.presets button { font-size:13px; padding:.5em .9em }
+.deck { margin:34px 0 25px }
+h2 { font-size:clamp(1.85rem,4.3vw,3.2rem); font-weight:500; line-height:1.1; letter-spacing:-.055em }
+.deck p { font-size:.97rem; margin-top:11px; color:var(--muted) }
+#download { background:var(--ink); color:var(--page); border:0 }
+#status { border-left:1px solid var(--line); padding-left:16px; margin-right:8px }
+#metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin-bottom:28px }
+#metrics div { padding:17px 24px; border-right:1px solid var(--line) }
+#metrics div:first-child { padding-left:0 }
+#metrics div:last-child { border:0 }
+#metrics strong { font:500 clamp(1.7rem,3.2vw,2.4rem)/1.28 Consolas,monospace; color:var(--focus) }
+#metrics div:last-child strong { color:var(--ink) }
+.cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(305px,29%); gap:clamp(22px,4vw,50px) }
+#budget { background:#11130e; color:var(--ink); border:1px solid var(--line); width:10em; padding:8px 11px; font:16px/1.4 Consolas,monospace; border-radius:4px }
+.limit { margin-bottom:21px }
+.limit label { font-size:.92rem; font-weight:600 }
+.limit button { color:var(--focus); border-color:#727954 }
+.offer { padding:18px 20px; border:1px solid var(--line); margin-top:14px; border-radius:9px }
+.offer.active { background:#23281b; border-color:#acbe64 }
+.offer h3 { font-size:1.06rem; font-weight:600 }
+.offer button { font-size:.82rem; min-height:36px }
+.offer p { margin-top:12px; font-size:.87rem; color:var(--muted) }
+#chart .deficit { color:var(--warn) }
+.meter { display:flex; width:100%; height:20px; margin:16px 0;
+  background:repeating-linear-gradient(120deg,#30332a,#30332a 4px,#43473b 4px,#43473b 6px) }
+.meter i { display:block; border-right:2px solid var(--page) }
+.trace { list-style:none; display:flex; gap:12px 23px; flex-wrap:wrap; margin:0; padding:0; font-size:.9rem }
+.trace li { display:flex; gap:7px; align-items:baseline; overflow-wrap:anywhere; max-width:100% }
+.trace span { color:var(--muted) }
+.trace i { display:block; width:10px; height:10px; flex:none }
+#input { margin-top:10px; height:365px }
+label[for=input] { font-weight:600 }
+.hint { margin-top:9px }
+footer { margin-top:28px; color:var(--muted); font-size:.81rem }
+@media(max-width:950px){
+  .cols {grid-template-columns:1fr} .brand {width:100%;justify-content:flex-start} header button#language {position:absolute;right:18px;top:18px} .presets{margin-top:10px}
+}
+@media(max-width:600px){
+  header {padding:16px 14px}header svg {width:24px}.brand{gap:8px}header button#language{top:10px;right:14px;font-size:.78rem}
+  .presets {gap:5px}.presets button{padding:7px;font-size:12px}
+  .deck {margin:22px 0 15px}.deck .tools{margin-top:9px}.deck p {font-size:14px}
+  #metrics{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px}
+  #metrics div,#metrics div:first-child{padding:10px 15px 10px 0;border:0}
+  .limit .tools{flex-wrap:nowrap}.limit label {font-size:.78rem}#budget{width:6em}
+  .offer{padding:14px}.offer h3{font-size:.96rem}.offer button{font-size:.8rem;padding:8px}
+  #input{height:230px}
+}
+</style>
+</head>
+<body>
+<header class="row">
+  <div class="brand">
+    <svg viewBox="0 0 34 34" aria-hidden="true">
+      <path d="M5 17H16V6H30M16 17V28H30" stroke="#dcf776" stroke-width="3" fill="none"/>
+      <circle cx="5" cy="17" r="5" fill="#f8f7ed"/><circle cx="29" cy="6" r="4" fill="#ffbd9c"/><circle cx="29" cy="28" r="4" fill="#dcf776"/>
+    </svg>
+    <h1>BranchBudgetAtlas</h1>
+  </div>
+  <nav class="presets" aria-label="Examples">
+<button id="mandatory_path"><span data-zh="必做优先">Required first</span></button>
+<button id="clean"><span data-zh="通过样例">Clean fixture</span></button>
+<button id="flagged"><span data-zh="复核样例">Flagged fixture</span></button>
+</nav>
+  <button id="language" aria-label="Switch language / 切换语言">简体中文</button>
+</header>
+<main>
+  <div class="deck row">
+    <div>
+      <h2 data-zh="预算够走哪条路径？">Which path fits?</h2>
+      <p data-zh="对照两种顺序。选中的计划决定下方报告和下载内容。">Compare both orders. The selected plan drives the report and download.</p>
+    </div>
+    <div class="tools"><span id="status" role="status" aria-live="polite"></span> <button id="download" disabled><span data-zh="下载 JSON">Download JSON</span></button></div>
+  </div>
+  <div id="metrics"></div>
+  <div class="cols">
+    <section>
+      <div id="chart"></div>
+      <details><summary><span data-zh="诊断 JSON">Diagnostic JSON</span></summary><pre id="output" tabindex="0"></pre></details>
+    </section>
+    <aside><label for="input"><span data-zh="输入 JSON">Input JSON</span></label>
+<textarea id="input" autocapitalize="off" spellcheck="false" aria-describedby="keyHelp"></textarea>
+<div class="actions">
+<button id="run"><span data-zh="分析">Analyze</span></button>
+<button id="format"><span data-zh="整理格式">Format JSON</span></button>
+</div>
+<p id="keyHelp" class="hint"><span data-zh="Ctrl 或 ⌘ + Enter 运行。编辑后清空旧报告。">Run with Ctrl or ⌘ + Enter. Edits clear old reports.</span></p></aside>
+  </div>
+  <footer data-zh="仅在本机运行。必做成本包含去重后的依赖。顺序按就绪任务贪心决定，不保证总收益最大。">Offline. Required cost counts shared dependencies once. Greedy scheduling does not guarantee maximum utility.</footer>
+</main>
+
+<script>
+const fixtures={"clean": {"budget": 8, "tasks": [{"id": "root", "cost": 2, "priority": 0, "deps": [], "required": true}, {"id": "a", "cost": 3, "priority": 5, "deps": ["root"], "required": true}, {"id": "b", "cost": 3, "priority": 1, "deps": ["root"]}]}, "flagged": {"budget": 5, "tasks": [{"id": "root", "cost": 2, "priority": 0, "deps": [], "required": true}, {"id": "a", "cost": 3, "priority": 5, "deps": ["root"]}, {"id": "b", "cost": 3, "priority": 1, "deps": ["root"], "required": true}]}};
 const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
 function analyze(d){
  const {budget,tasks}=d;if(!int(budget,0,1e12)||!Array.isArray(tasks)||!tasks.length||tasks.length>2000)throw Error("Invalid budget or task graph");
@@ -31,37 +171,164 @@ function analyze(d){
  return result;
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function plot(r){const rows=r.details.trace.slice(0,15),budget=r.summary.spent+r.summary.remaining,scale=Math.max(1,budget);let body="";
- rows.forEach((v,i)=>{let y=30+35*i;body+='<text x="10" y="'+(y+18)+'" font-size="13" fill="#e2edf9">'+esc(v.task.slice(0,18))+'</text><rect x="150" y="'+y+'" width="330" height="22" rx="4" fill="#33455d"/><rect x="150" y="'+y+'" width="'+(330*(budget-v.remaining)/scale)+'" height="22" rx="4" fill="#70d7c6"/><text x="580" y="'+(y+17)+'" text-anchor="end" font-size="13" fill="#d4e0ef">'+v.remaining+' left</text>';});
- if(!rows.length)body='<text x="20" y="35" fill="#dce9f7">No feasible task selected.</text>';
- return '<svg viewBox="0 0 610 '+Math.max(80,rows.length*35+50)+'" aria-label="Budget after each dispatch">'+body+'</svg><small>● Cumulative cost / budget • first 15 dispatches</small>';}
-
-window.analyze=analyze;
-const field=document.getElementById("input"),status=document.getElementById("status"),metrics=document.getElementById("metrics"),chart=document.getElementById("chart"),output=document.getElementById("output");
-const download=document.getElementById("download");
-function invalidate(){
-    download.disabled=true;
-    status.textContent="EDITED · ANALYZE";
-    status.className="pill warn";
-    metrics.replaceChildren();
-    chart.textContent="";
-    output.textContent="";
-}
-field.addEventListener("input", invalidate);
-download.onclick=()=>{
-    if(download.disabled || !output.textContent) return;
-    const url=URL.createObjectURL(new Blob([output.textContent+"\n"],{type:"application/json"}));
-    const link=document.createElement("a");
-    link.href=url;
-    link.download="branchbudgetatlas.json";
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-};
-function run(){invalidate();try{const r=analyze(JSON.parse(field.value));status.textContent=r.ok?"PASS":"REVIEW";status.className=r.ok?"pill":"pill warn";metrics.replaceChildren();for(const [k,v] of Object.entries(r.summary)){const card=document.createElement("div");card.className="card";const label=document.createElement("small");label.textContent=k.replaceAll("_"," ");const val=document.createElement("b");val.textContent=typeof v==="number"?Number(v.toPrecision(5)):v;if(v===null)val.textContent="—";card.append(label,val);metrics.append(card);}chart.innerHTML=plot(r);output.textContent=JSON.stringify(r,null,2);download.disabled=false;}catch(e){status.className="pill warn";status.textContent="INVALID INPUT";metrics.replaceChildren();chart.textContent=e.message;output.textContent="";}}
-function load(k){field.value=JSON.stringify(fixtures[k],null,2);run();}
 fixtures.mandatory_path={"budget": 5, "tasks": [{"id": "root", "cost": 2, "priority": 0, "deps": [], "required": true}, {"id": "a", "cost": 3, "priority": 5, "deps": ["root"]}, {"id": "b", "cost": 3, "priority": 1, "deps": ["root"], "required": true}], "plan_mode": "required_first"};
-document.getElementById("mandatory_path").onclick=()=>load("mandatory_path");
-document.getElementById("run").onclick=run;document.getElementById("clean").onclick=()=>load("clean");document.getElementById("flagged").onclick=()=>load("flagged");load("clean");
-</script></html>
+window.analyze = analyze;
+
+const byId = id => document.getElementById(id);
+const field = byId("input"), state = byId("status"), metrics = byId("metrics");
+const chart = byId("chart"), output = byId("output"), download = byId("download");
+let last = null, model = null, zh = false;
+const tr = (en,cn) => zh ? cn : en;
+const number = value => typeof value === "number" && !Number.isInteger(value) ? Number(value.toPrecision(6)) : value;
+function metric(label, value) {
+  const cell = document.createElement("div");
+  const key = document.createElement("small");
+  const stat = document.createElement("strong");
+  key.textContent = label;
+  stat.textContent = number(value);
+  cell.append(key, stat);
+  metrics.append(cell);
+}
+function invalidate(message, error = "") {
+  last = null;
+  download.disabled = true;
+  state.textContent = message;
+  state.dataset.state = "warn";
+  metrics.replaceChildren();
+  chart.dataset.state = "empty";
+  chart.textContent = error || tr("Run Analyze to refresh the preview.","点击分析以刷新预览。");
+  output.textContent = "";
+}
+function draw() {
+  metrics.replaceChildren();
+  chart.replaceChildren();
+  chart.dataset.state = "ready";
+  render(last, model);
+}
+function run() {
+  try {
+    model = JSON.parse(field.value);
+    last = analyze(model);
+    state.textContent = last.ok ? "PASS" : "REVIEW";
+    state.dataset.state = last.ok ? "ok" : "warn";
+    draw();
+    output.textContent = JSON.stringify(last, null, 2);
+    download.disabled = false;
+  } catch (error) {
+    invalidate("INVALID INPUT", error.message);
+  }
+}
+const presets = Object.keys(fixtures);
+function activate(key) {
+  for (const id of presets) byId(id).setAttribute("aria-pressed", String(id === key));
+}
+function applyInput(input, key = "") {
+  activate(key);
+  field.value = JSON.stringify(input, null, 2);
+  run();
+}
+for (const id of presets) byId(id).onclick = () => applyInput(fixtures[id], id);
+field.oninput = () => { activate(""); invalidate("EDITED · ANALYZE"); };
+field.onkeydown = event => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    run();
+  }
+};
+byId("run").onclick = run;
+byId("format").onclick = () => {
+  try { field.value = JSON.stringify(JSON.parse(field.value), null, 2); }
+  catch (error) { invalidate("INVALID INPUT", error.message); }
+};
+byId("language").onclick = () => {
+  zh = !zh;
+  document.documentElement.lang = tr("en","zh-CN");
+  byId("language").textContent = tr("简体中文","English");
+  for (const element of document.querySelectorAll("[data-zh]")) {
+    if (!element.dataset.en) element.dataset.en = element.textContent;
+    element.textContent = tr(element.dataset.en, element.dataset.zh);
+  }
+  if (last) draw();
+  else if (state.textContent === "EDITED · ANALYZE") invalidate("EDITED · ANALYZE");
+};
+download.onclick = () => {
+  if (!last) return;
+  const url = URL.createObjectURL(new Blob([output.textContent + "\n"], {type:"application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "branchbudgetatlas.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+function render(report,input) {
+  const requiredFirst = input.plan_mode === "required_first";
+  const priorityPlan = requiredFirst ? analyze({...input,plan_mode:"priority"}) : report;
+  const requiredPlan = requiredFirst ? report : analyze({...input,plan_mode:"required_first"});
+  const minimum = requiredPlan.summary.required_cost;
+  metric(tr("Budget","预算"), input.budget);
+  metric(tr("Minimum required","必做最低成本"), minimum);
+  metric(tr("Shortfall","缺口"), requiredPlan.summary.shortfall);
+  metric(tr("Spent / selected plan","当前计划支出"), report.summary.spent);
+  const palette = ["#dafa79","#95c5f8","#f9bd9e","#c2b4fc","#74dfc2"];
+  const taskInfo = new Map(input.tasks.map((task,index) => [task.id, {color:palette[index % palette.length],required:task.required}]));
+
+  function offer(plan, first) {
+    const active = requiredFirst === first;
+    const name = first ? tr("Required first","必做优先") : tr("Priority order","按优先级");
+    const {trace,required_unmet:unmet} = plan.details;
+    const missing = unmet.slice(0,8).map(esc).join(", ") + (unmet.length>8 ? " …" : "");
+    const met = tr("All required tasks included","已包含全部必做任务");
+    const notice = unmet.length ? tr("Required but skipped · ","未执行的必做任务 · ") + missing : met;
+    const bars = trace.map(({task,cost}) =>
+      `<i style="background:${taskInfo.get(task).color};width:${input.budget ? cost/input.budget*100 : 0}%;${cost && trace.length < 40 ? "" : "border:none"}"></i>`
+    ).join("");
+    const steps = trace.slice(0,20).map(({task,cost}) =>
+      `<li><i style="background:${taskInfo.get(task).color}"></i><code>${esc(task)}</code><span>−${cost}</span></li>`
+    ).join("");
+    return `<article class="offer ${active ? "active" : ""}">
+      <div class="row"><h3>${name}</h3>
+        <button id="${first ? "protect" : "prioritize"}" aria-pressed="${active}" aria-label="${name}">
+          ${active ? tr("Selected","已选") : tr("Use plan","选用")}
+        </button>
+      </div>
+      <div class="meter" aria-hidden="true">${bars}</div>
+      <ol class="trace">${steps || tr("No tasks scheduled.","没有可执行的任务。")}</ol>
+      <p class="${unmet.length ? "deficit" : ""}">${notice}</p>
+      <p>${tr("Spent","支出")} ${plan.summary.spent} · ${tr("Remaining","剩余")} ${plan.summary.remaining}
+      ${trace.length>20 ? tr(" · Showing first 20 steps"," · 仅列出前 20 步") : ""}</p>
+    </article>`;
+  }
+  chart.innerHTML = `
+    <form id="limit" class="row limit">
+      <div class="tools">
+        <label for="budget">${tr("Try a budget","试算预算")}</label>
+        <input id="budget" type="number" min="0" step="1" max="1000000000000" value="${input.budget}" required>
+        <button type="submit">${tr("Apply","更新")}</button>
+      </div>
+      <button type="button" id="minimum" ${minimum>1e12 ? "disabled" : ""}>
+        ${tr("Use minimum","填入最低成本")} · ${minimum}
+      </button>
+    </form>
+    ${offer(requiredPlan,true)}
+    ${offer(priorityPlan,false)}
+    <p class="hint">${tr("Hatching marks unspent budget. Switch plans to change the exported order.","斜线表示剩余预算。切换计划可更改导出顺序。")}</p>`;
+  function update(changes,id) {
+    applyInput({...input,...changes});
+    byId(id)?.focus({preventScroll:true});
+  }
+  byId("limit").onsubmit = event => {
+    event.preventDefault();
+    update({budget:byId("budget").valueAsNumber},"budget");
+  };
+  byId("minimum").onclick = () => update({budget:minimum},"minimum");
+  byId("protect").onclick = () => update({plan_mode:"required_first"},"protect");
+  byId("prioritize").onclick = () => update({plan_mode:"priority"},"prioritize");
+}
+
+applyInput(fixtures.mandatory_path, "mandatory_path");
+</script>
+</body>
+</html>

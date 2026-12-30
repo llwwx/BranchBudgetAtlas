@@ -1,16 +1,18 @@
 <div align="center">
 
-<img src="assets/banner.zh-CN.svg" alt="BranchBudgetAtlas · 依赖任务 DAG 方针复盘、预算约束与未执行原因" width="100%">
+<img src="assets/banner.zh-CN.svg" alt="BranchBudgetAtlas · 两条路线都花费 5，只有一条选中必做任务 b" width="100%">
 
-**依赖任务 DAG 方针复盘、预算约束与未执行原因**
-
-<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
+**计算必做任务及其依赖所需的预算，比较两种调度顺序分别能完成哪些任务。**
 
 [English](README.md) · **简体中文** · [持续集成](https://github.com/llwwx/BranchBudgetAtlas/actions/workflows/ci.yml)
 
 [快速开始](#快速开始) · [集成示例](#集成示例) · [输入与输出](#输入与输出) · [命令行参考](#命令行参考) · [开发验证](#开发验证)
 
 </div>
+
+两套计划都能把预算用完，关键是**最后 3 个单位分给谁**。先按同一份依赖图对照两种调度顺序，再批准方案。
+
+[查看英文桌面截图](assets/browser.png)
 
 ## 一分钟上手 · 避免高优先级支线抢走必做任务的预算
 
@@ -30,13 +32,17 @@ python branchbudgetatlas.py examples/mandatory_path.json --json
 
 `required_closure` 收录所有必做任务和传递依赖，共享前置任务只计一次。集合中就绪的任务优先，按优先级降序、ID 升序排列。`required_cost` 是完成全部必做任务的最低预算，`shortfall` 是缺口。预算不足时尽可能调度。默认 `priority` 保留原有贪心顺序。两种策略均不保证总效用最优。
 
+<img src="assets/demo.zh-CN.svg" alt="mandatory_path.json 的终端结果及退出码 0" width="100%">
+
 ## 为什么用 BranchBudgetAtlas
 
 - 子任务过早进入队列。
 - 高优先级任务占用预算。
 - 必需分支没有执行。
 
-<img src="assets/concept.zh-CN.svg" alt="通过与复核样例的字段对照 · required_unmet" width="100%">
+<img src="assets/concept.zh-CN.svg" alt="两条路线都花费 5，只有一条选中必做任务 b" width="100%">
+
+`root` 花费 2 后只能再运行一个子任务。按优先级会选择 `a`，必做优先则把余下的 3 留给 `b`。网页预算改为 **4** 后可查看 1 个单位的缺口。
 
 ## 快速开始
 
@@ -55,8 +61,6 @@ branchbudgetatlas examples/clean.json --json
 ```bash
 branchbudgetatlas examples/flagged.json
 ```
-
-<img src="assets/demo.zh-CN.svg" alt="BranchBudgetAtlas 两组示例的终端输出及退出码 0 和 1" width="100%">
 
 ## 工作原理
 
@@ -144,6 +148,8 @@ branchbudgetatlas [-h] [--version] [--json] input
 只有跳过必做任务才会导致计划检查失败。贪心回放假定入选任务都成功，不模拟并发执行，也不保证总收益最大。
 
 ## 开发验证
+
+<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
 
 仓库的[工作流](.github/workflows/ci.yml)覆盖 Linux、Windows、macOS 和 Python 3.11、3.12。可在干净的环境中从仓库根目录用 Bash 复核。
 
