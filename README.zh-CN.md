@@ -60,7 +60,7 @@ branchbudgetatlas examples/flagged.json
 
 ## 工作原理
 
-budget 是整数。tasks 至多 2000 项，每项给出 id、非负 cost、整数 priority、依赖 deps 及可选 required。依赖必须无环。在已就绪且费用可承担的任务中优先选择高优先级者，同级按标识排序。
+所有依赖完成后，任务才会就绪。默认策略在预算允许的就绪任务中先选高优先级者，同级按 ID 字典序升序选择。每次扣除固定成本，直到没有可负担的就绪任务。报告会区分依赖受阻和预算不足。
 
 ## 集成示例
 
@@ -104,7 +104,7 @@ branchbudgetatlas examples/clean.json --json > report.json
 
 ## 输入与输出
 
-输入为 UTF-8 JSON 对象。各字段的约束见上方工作原理。
+`tasks` 含 1 至 2,000 项，`id` 为唯一非空字符串。`deps` 列表引用已有 ID，不可重复，依赖图不得有环。`budget` 和各项 `cost` 均为 0 至 10¹² 的整数，`priority` 为 −10⁹ 至 10⁹ 的整数。布尔字段 `required` 默认为 `false`。
 
 下表列出 [clean.json](examples/clean.json) 和 [flagged.json](examples/flagged.json) 的字段。括号内为集合大小，横线表示该样例未提供此字段。
 
@@ -141,7 +141,7 @@ branchbudgetatlas [-h] [--version] [--json] input
 
 ## 适用范围与限制
 
-该贪心回放假定任务成功，不保证全局最优。
+只有跳过必做任务才会导致计划检查失败。贪心回放假定入选任务都成功，不模拟并发执行，也不保证总收益最大。
 
 ## 开发验证
 

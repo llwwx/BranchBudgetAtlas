@@ -60,7 +60,7 @@ branchbudgetatlas examples/flagged.json
 
 ## How it works
 
-Simulate a deterministic ready-queue policy on a DAG: always dispatch the highest-priority ready feasible task, debit its declared cost, stop when no ready task fits. Explain skipped tasks and blocked descendants. All dependencies must be complete, not just started.
+A task becomes ready only when every dependency has completed. The default policy picks the highest-priority affordable task, breaking ties by ascending ID. Each selection spends its fixed cost. The trace stops when no ready task fits and distinguishes blocked tasks from those over budget.
 
 ## Integration
 
@@ -104,7 +104,7 @@ branchbudgetatlas examples/clean.json --json > report.json
 
 ## Input and output
 
-budget integer, tasks [{id,cost>=0,priority integer,deps:[IDs],required bool optional}]; max 2000 tasks, acyclic. Tie-break ID lexical.
+Supply 1–2,000 `tasks` with unique nonempty string `id` values. The `deps` list must contain distinct known IDs and the graph must be acyclic. Both `budget` and each `cost` are integers from 0 to 10¹². Each `priority` is an integer from −10⁹ to 10⁹. The optional boolean `required` defaults to `false`.
 
 The table describes [clean.json](examples/clean.json) and [flagged.json](examples/flagged.json). Counts in parentheses give collection sizes. A dash marks an omitted field.
 
@@ -141,7 +141,7 @@ Use `--json` for structured output, `--version` for the installed version and `-
 
 ## Scope and limits
 
-Greedy policy replay, not global utility maximization or actual concurrent scheduling. Costs are fixed nonnegative units; all selected tasks are assumed successful.
+Only a skipped required task fails the plan. This greedy simulation assumes every selected task succeeds. It neither models concurrent execution nor guarantees maximum total utility.
 
 ## Development
 
