@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "ok": true,
+  "summary": {
+    "tasks": 3,
+    "selected": 2,
+    "spent": 5,
+    "remaining": 0,
+    "required_unmet": 0,
+    "required_cost": 5,
+    "shortfall": 0
+  },
+  "details": {
+    "trace": [
+      {
+        "task": "root",
+        "cost": 2,
+        "remaining": 3
+      },
+      {
+        "task": "b",
+        "cost": 3,
+        "remaining": 0
+      }
+    ],
+    "skipped": [
+      {
+        "task": "a",
+        "reason": "insufficient_budget",
+        "blocked_by": [],
+        "required": false
+      }
+    ],
+    "required_unmet": [],
+    "required_closure": [
+      "b",
+      "root"
+    ]
+  }
+}

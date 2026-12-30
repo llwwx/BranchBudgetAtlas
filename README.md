@@ -12,6 +12,24 @@
 
 </div>
 
+## One minute · Protect a required task from a higher-priority sibling
+
+A budget of 5 pays for `root` (2) and one task (3). With `"plan_mode":"required_first"`, mandatory `b` runs before optional `a`. Compare **Flagged fixture** and **Required first** in the [demo](demo/index.html).
+
+Run from the checkout with Python 3.11+. No install needed.
+
+```bash
+python branchbudgetatlas.py examples/mandatory_path.json --json
+```
+
+[Input](examples/mandatory_path.json) · [Full report](examples/mandatory_path.report.json) · Exit `0` · `details.trace`
+
+```json
+[{"task": "root", "cost": 2, "remaining": 3}, {"task": "b", "cost": 3, "remaining": 0}]
+```
+
+Each required task and its transitive prerequisites enter `required_closure` once. Ready tasks in this set run first, ordered by descending priority and then ID. `required_cost` is the minimum budget for all mandatory tasks, including shared dependencies. `shortfall` measures the gap. Infeasible plans are best effort. Default `priority` keeps the original greedy order. Neither strategy maximizes total utility.
+
 ## Why BranchBudgetAtlas?
 
 - A child is ready too early.

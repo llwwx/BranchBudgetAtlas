@@ -1,4 +1,4 @@
-"""Local-first project analysis and CLI."""
+"""Calculate which dependency-closed tasks fit a fixed fanout budget."""
 
 from __future__ import annotations
 
@@ -51,6 +51,18 @@ PROJECT = "BranchBudgetAtlas"
 TAGLINE = "Calculate which dependency-closed tasks fit a fixed fanout budget."
 
 
+def _required_closure(tasks):
+    """Collect each mandatory task and all shared prerequisites once."""
+    pending = [name for name, (_, _, _, required) in tasks.items() if required]
+    closure = set()
+    while pending:
+        name = pending.pop()
+        if name not in closure:
+            closure.add(name)
+            pending.extend(tasks[name][2])
+    return closure
+
+
 def analyze(data, base_dir):
     import heapq
 
@@ -92,17 +104,23 @@ def analyze(data, base_dir):
                 q.append(v)
     if n != len(m):
         raise ValueError("cycle")
-    ready = [(-m[k][1], k) for k, d in degree.items() if d == 0]
+    mode = data.get("plan_mode", "priority")
+    if mode not in ("priority", "required_first"):
+        raise ValueError("plan_mode must be priority or required_first")
+    required = _required_closure(m) if mode == "required_first" else set()
+
+    def rank(name):
+        return (name not in required, -m[name][1], name)
+
+    ready = [rank(k) for k, d in degree.items() if d == 0]
     heapq.heapify(ready)
     done = set()
     trace = []
     remaining = budget
-    too_expensive = set()
     while ready:
-        _, k = heapq.heappop(ready)
+        _, _, k = heapq.heappop(ready)
         c = m[k][0]
         if c > remaining:
-            too_expensive.add(k)
             continue
         remaining -= c
         done.add(k)
@@ -110,7 +128,7 @@ def analyze(data, base_dir):
         for d in children[k]:
             degree[d] -= 1
             if not degree[d]:
-                heapq.heappush(ready, (-m[d][1], d))
+                heapq.heappush(ready, rank(d))
     skipped = []
     for k in sorted(m.keys() - done):
         blocked = sorted(set(m[k][2]) - done)
@@ -123,7 +141,7 @@ def analyze(data, base_dir):
             }
         )
     unmet = [x["task"] for x in skipped if x["required"]]
-    return report(
+    result = report(
         not unmet,
         {
             "tasks": len(m),
@@ -134,6 +152,12 @@ def analyze(data, base_dir):
         },
         {"trace": trace, "skipped": skipped, "required_unmet": unmet},
     )
+
+    if mode == "required_first":
+        cost = sum(m[k][0] for k in required)
+        result["summary"].update(required_cost=cost, shortfall=max(0, cost - budget))
+        result["details"]["required_closure"] = sorted(required)
+    return result
 
 
 def main(argv=None):
@@ -152,7 +176,7 @@ def main(argv=None):
             raise ValueError("input must be JSON object")
         result = analyze(data, ns.input.parent)
         rendered = json.dumps(result, ensure_ascii=True, allow_nan=False, indent=2)
-    except (ValueError, KeyError, TypeError, OverflowError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, OverflowError, OSError, RecursionError) as exc:
         print(f"input error: {exc}", file=sys.stderr)
         return 2
     if ns.json:

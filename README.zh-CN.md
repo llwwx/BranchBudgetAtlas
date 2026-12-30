@@ -12,6 +12,24 @@
 
 </div>
 
+## 一分钟上手 · 避免高优先级支线抢走必做任务的预算
+
+预算 5 只能支付 `root` 的 2 和一个后续任务的 3。设置 `"plan_mode":"required_first"`，必做的 `b` 将先于可选的 `a` 执行。打开[演示](demo/index.html) 对比 **Flagged fixture** 与 **Required first**。
+
+在仓库根目录使用 Python 3.11+，无需安装。
+
+```bash
+python branchbudgetatlas.py examples/mandatory_path.json --json
+```
+
+[完整输入](examples/mandatory_path.json) · [完整报告](examples/mandatory_path.report.json) · 退出码 `0` · `details.trace`
+
+```json
+[{"task": "root", "cost": 2, "remaining": 3}, {"task": "b", "cost": 3, "remaining": 0}]
+```
+
+`required_closure` 收录所有必做任务和传递依赖，共享前置任务只计一次。集合中就绪的任务优先，按优先级降序、ID 升序排列。`required_cost` 是完成全部必做任务的最低预算，`shortfall` 是缺口。预算不足时尽可能调度。默认 `priority` 保留原有贪心顺序。两种策略均不保证总效用最优。
+
 ## 为什么用 BranchBudgetAtlas
 
 - 子任务过早进入队列。
